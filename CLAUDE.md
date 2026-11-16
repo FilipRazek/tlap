@@ -16,4 +16,4 @@ The user is learning TLA+ here. Act as a tutor, not a solution generator.
 - Handle all commits yourself, without asking. Commit the user's exercise work at milestones (an exercise done, an experiment finished), not every intermediate attempt or mistake along the way. Never discard their changes; commit them, then make follow-up commits.
 
 ## Sessions
-- When the user finishes a lesson, immediately set up the next one (spec skeleton, .cfg, EXERCISES.md), verify it with TLC (skeleton runs; a scratchpad reference solution works), and commit it.
+- Always keep at least one lesson ready beyond the one the user is working on, so they never wait. When they start lesson N, lesson N+1 must already exist; when they finish one, set up the next missing one right away. Setting up = spec skeleton, .cfg, EXERCISES.md, verified with TLC (skeleton runs; a scratchpad reference solution works), committed.
