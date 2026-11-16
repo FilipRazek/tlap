@@ -56,5 +56,9 @@ Next == \/ \E self \in Procs : Acquire(self) \/ Read(self) \/ Write(self) \/ Rel
 
 Spec == Init /\ [][Next]_vars
 
+InCriticalSection(self) == pc[self] = "Read" \/ pc[self] = "Write"
+
+MutualExclusion == ~(\E p1, p2 \in Procs : p1 /= p2 /\ InCriticalSection(p1) /\ InCriticalSection(p2))
+
 Correct == AllDone => count = N
 =============================================================================
