@@ -40,8 +40,7 @@ Terminating == AllDone /\ UNCHANGED vars
 Next == \/ \E self \in Procs : Proc(self)
         \/ Terminating
 
-\* TODO (exercise 2): add fairness
-Spec == Init /\ [][Next]_vars
+Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
 
 MutualExclusion == \A p1, p2 \in Procs : pc[p1] = "CS" /\ pc[p2] = "CS" => p1 = p2
 
