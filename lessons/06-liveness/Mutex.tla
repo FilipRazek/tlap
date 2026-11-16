@@ -31,7 +31,7 @@ CS(self) == /\ pc[self] = "CS"
 
 Release(self) == /\ pc[self] = "Release"
                  /\ lock' = FALSE
-                 /\ pc' = [pc EXCEPT ![self] = "Done"]
+                 /\ pc' = [pc EXCEPT ![self] = "Acquire"]
 
 Proc(self) == Acquire(self) \/ CS(self) \/ Release(self)
 
@@ -43,6 +43,7 @@ Next == \/ \E self \in Procs : Proc(self)
 Spec == Init /\ [][Next]_vars /\ WF_vars(Next)
 
 MutualExclusion == \A p1, p2 \in Procs : pc[p1] = "CS" /\ pc[p2] = "CS" => p1 = p2
+NoStarvation == \A p \in Procs : pc[p] = "Acquire" ~> pc[p] = "CS"
 
 Termination == <>AllDone
 =============================================================================
