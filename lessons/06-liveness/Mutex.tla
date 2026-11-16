@@ -45,5 +45,5 @@ Spec == Init /\ [][Next]_vars
 
 MutualExclusion == \A p1, p2 \in Procs : pc[p1] = "CS" /\ pc[p2] = "CS" => p1 = p2
 
-\* TODO (exercise 1): Termination
+Termination == <>AllDone
 =============================================================================
