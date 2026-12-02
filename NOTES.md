@@ -32,3 +32,8 @@
   (`db.set` and the invalidation), then the reader persists the old value in the cache.
 - Why the repro rarely hits it: TLC is not TS. It checks all code paths; TS only goes
   through one.
+
+### Invalidate first, then write the db (Ex 5)
+- Prediction: doesn't fix it. Invalidate; fetch; check (cache is empty, so move to
+  read); read; write; persist: the reader writes to the cache a different value from
+  the written value. Confirmed by TLC.
