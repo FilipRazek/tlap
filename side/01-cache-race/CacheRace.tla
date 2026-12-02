@@ -28,7 +28,7 @@ begin
   Fetch: cached := cache;
   Check: if cached /= Empty then goto "Done" end if;
   Read: user := db;
-  Persist: cache := user;
+  Persist: if cache = Empty then cache := user end if;
 end process;
 
 process writer \in Writers
@@ -39,7 +39,7 @@ begin
   Invalidate: cache := Empty;
 end process;
 end algorithm *)
-\* BEGIN TRANSLATION (chksum(pcal) = "eb8456d0" /\ chksum(tla) = "b29d2fa0")
+\* BEGIN TRANSLATION (chksum(pcal) = "39af7711" /\ chksum(tla) = "33d59a2d")
 VARIABLES pc, db, cache
 
 (* define statement *)
@@ -80,7 +80,10 @@ Read(self) == /\ pc[self] = "Read"
               /\ UNCHANGED << db, cache, cached >>
 
 Persist(self) == /\ pc[self] = "Persist"
-                 /\ cache' = user[self]
+                 /\ IF cache = Empty
+                       THEN /\ cache' = user[self]
+                       ELSE /\ TRUE
+                            /\ cache' = cache
                  /\ pc' = [pc EXCEPT ![self] = "Done"]
                  /\ UNCHANGED << db, user, cached >>
 
