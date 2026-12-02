@@ -26,7 +26,7 @@ begin
   \*   const user = await db.get();
   \*   await cache.set(user);
   Fetch: cached := cache;
-  Check: if cached = Empty then goto "Read" else goto "Done" end if;
+  Check: if cached /= Empty then goto "Done" end if;
   Read: user := db;
   Persist: cache := user;
 end process;
@@ -39,7 +39,7 @@ begin
   Invalidate: cache := Empty;
 end process;
 end algorithm *)
-\* BEGIN TRANSLATION (chksum(pcal) = "ebc89b07" /\ chksum(tla) = "ee0a33dd")
+\* BEGIN TRANSLATION (chksum(pcal) = "eb8456d0" /\ chksum(tla) = "b29d2fa0")
 VARIABLES pc, db, cache
 
 (* define statement *)
@@ -69,9 +69,9 @@ Fetch(self) == /\ pc[self] = "Fetch"
                /\ UNCHANGED << db, cache, user >>
 
 Check(self) == /\ pc[self] = "Check"
-               /\ IF cached[self] = Empty
-                     THEN /\ pc' = [pc EXCEPT ![self] = "Read"]
-                     ELSE /\ pc' = [pc EXCEPT ![self] = "Done"]
+               /\ IF cached[self] /= Empty
+                     THEN /\ pc' = [pc EXCEPT ![self] = "Done"]
+                     ELSE /\ pc' = [pc EXCEPT ![self] = "Read"]
                /\ UNCHANGED << db, cache, user, cached >>
 
 Read(self) == /\ pc[self] = "Read"
