@@ -26,13 +26,13 @@ end process;
 
 process writer \in Writers
 begin
-  \* TODO (ex 1): updateUser, one label per atomic step.
   \*   await db.set(user);          -- the writer writes the value `self`
   \*   await cache.set(undefined);  -- `undefined` is Empty
-  Write: skip;
+  Write: db := self;
+  Invalidate: cache := Empty;
 end process;
 end algorithm *)
-\* BEGIN TRANSLATION (chksum(pcal) = "b86302f" /\ chksum(tla) = "546b32c4")
+\* BEGIN TRANSLATION (chksum(pcal) = "a9b4dca2" /\ chksum(tla) = "77fde0a1")
 VARIABLES pc, db, cache
 
 vars == << pc, db, cache >>
@@ -53,11 +53,16 @@ Read(self) == /\ pc[self] = "Read"
 reader(self) == Read(self)
 
 Write(self) == /\ pc[self] = "Write"
-               /\ TRUE
-               /\ pc' = [pc EXCEPT ![self] = "Done"]
-               /\ UNCHANGED << db, cache >>
+               /\ db' = self
+               /\ pc' = [pc EXCEPT ![self] = "Invalidate"]
+               /\ cache' = cache
 
-writer(self) == Write(self)
+Invalidate(self) == /\ pc[self] = "Invalidate"
+                    /\ cache' = Empty
+                    /\ pc' = [pc EXCEPT ![self] = "Done"]
+                    /\ db' = db
+
+writer(self) == Write(self) \/ Invalidate(self)
 
 (* Allow infinite stuttering to prevent deadlock on termination. *)
 Terminating == /\ \A self \in ProcSet: pc[self] = "Done"
