@@ -1,8 +1,6 @@
 {
-  "name": "cache-race",
   "private": true,
   "scripts": {
-    "build": "tsc",
-    "repro": "tsc && node dist/repro.js"
+    "repro": "tsc --strict --target es2020 --outDir dist race.ts && node dist/race.js"
   }
 }

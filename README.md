@@ -25,7 +25,7 @@ Optional editor support: VS Code extension `tlaplus.vscode-ide`.
 | 08 | Refinement | one spec implements another, refinement mappings |
 
 Side quests (real-world bugs, in `side/`):
-- 01 cache-race: a stale-cache race in a TypeScript service, found with TLC
+- 01 cache-race: a stale-cache race in TypeScript, found with TLC
 
 ## Further resources
 - Lamport's [video course](https://lamport.azurewebsites.net/video/videos.html)
