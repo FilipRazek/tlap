@@ -24,3 +24,11 @@
 - This isn't the same as `Termination`, which checks that there is no deadlock.
   Not changing is OK for correctness (final state), and OK for liveness only in the
   final state.
+
+## Side quest 1: Cache race
+
+### Reading the trace (Ex 3)
+- The bad interleaving: `const user = await db.get();`, then the entire write
+  (`db.set` and the invalidation), then the reader persists the old value in the cache.
+- Why the repro rarely hits it: TLC is not TS. It checks all code paths; TS only goes
+  through one.
