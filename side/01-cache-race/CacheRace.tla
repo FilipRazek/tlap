@@ -19,13 +19,14 @@ define
 end define
 
 process reader \in Readers
-variables user = Empty;
+variables user = Empty; cached = Empty;
 begin
-  \* TODO (ex 1): getUser, one label per atomic step.
   \*   const cached = await cache.get();
   \*   if (cached) return cached;
   \*   const user = await db.get();
   \*   await cache.set(user);
+  Fetch: cached := cache;
+  Check: if cached = Empty then goto "Read" else goto "Done" end if;
   Read: user := db;
   Persist: cache := user;
 end process;
@@ -38,7 +39,7 @@ begin
   Invalidate: cache := Empty;
 end process;
 end algorithm *)
-\* BEGIN TRANSLATION (chksum(pcal) = "9307ab0f" /\ chksum(tla) = "a67ed188")
+\* BEGIN TRANSLATION (chksum(pcal) = "ebc89b07" /\ chksum(tla) = "ee0a33dd")
 VARIABLES pc, db, cache
 
 (* define statement *)
@@ -47,9 +48,9 @@ ReadersDone == \A r \in Readers : pc[r] = "Done"
 AllDone == WritersDone /\ ReadersDone
 CacheOK == AllDone => cache = Empty \/ cache = db
 
-VARIABLE user
+VARIABLES user, cached
 
-vars == << pc, db, cache, user >>
+vars == << pc, db, cache, user, cached >>
 
 ProcSet == (Readers) \cup (Writers)
 
@@ -58,30 +59,42 @@ Init == (* Global variables *)
         /\ cache = Empty
         (* Process reader *)
         /\ user = [self \in Readers |-> Empty]
-        /\ pc = [self \in ProcSet |-> CASE self \in Readers -> "Read"
+        /\ cached = [self \in Readers |-> Empty]
+        /\ pc = [self \in ProcSet |-> CASE self \in Readers -> "Fetch"
                                         [] self \in Writers -> "Write"]
+
+Fetch(self) == /\ pc[self] = "Fetch"
+               /\ cached' = [cached EXCEPT ![self] = cache]
+               /\ pc' = [pc EXCEPT ![self] = "Check"]
+               /\ UNCHANGED << db, cache, user >>
+
+Check(self) == /\ pc[self] = "Check"
+               /\ IF cached[self] = Empty
+                     THEN /\ pc' = [pc EXCEPT ![self] = "Read"]
+                     ELSE /\ pc' = [pc EXCEPT ![self] = "Done"]
+               /\ UNCHANGED << db, cache, user, cached >>
 
 Read(self) == /\ pc[self] = "Read"
               /\ user' = [user EXCEPT ![self] = db]
               /\ pc' = [pc EXCEPT ![self] = "Persist"]
-              /\ UNCHANGED << db, cache >>
+              /\ UNCHANGED << db, cache, cached >>
 
 Persist(self) == /\ pc[self] = "Persist"
                  /\ cache' = user[self]
                  /\ pc' = [pc EXCEPT ![self] = "Done"]
-                 /\ UNCHANGED << db, user >>
+                 /\ UNCHANGED << db, user, cached >>
 
-reader(self) == Read(self) \/ Persist(self)
+reader(self) == Fetch(self) \/ Check(self) \/ Read(self) \/ Persist(self)
 
 Write(self) == /\ pc[self] = "Write"
                /\ db' = self
                /\ pc' = [pc EXCEPT ![self] = "Invalidate"]
-               /\ UNCHANGED << cache, user >>
+               /\ UNCHANGED << cache, user, cached >>
 
 Invalidate(self) == /\ pc[self] = "Invalidate"
                     /\ cache' = Empty
                     /\ pc' = [pc EXCEPT ![self] = "Done"]
-                    /\ UNCHANGED << db, user >>
+                    /\ UNCHANGED << db, user, cached >>
 
 writer(self) == Write(self) \/ Invalidate(self)
 
