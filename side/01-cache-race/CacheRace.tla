@@ -14,14 +14,15 @@ variables db = 0, cache = Empty;
 \* TODO (ex 2): a define block with CacheOK.
 
 process reader \in Readers
-\* TODO (ex 1): local variables, if any.
+variables user = -1;
 begin
   \* TODO (ex 1): getUser, one label per atomic step.
   \*   const cached = await cache.get();
   \*   if (cached) return cached;
   \*   const user = await db.get();
   \*   await cache.set(user);
-  Read: skip;
+  Read: user := db;
+  Persist: cache := user;
 end process;
 
 process writer \in Writers
@@ -32,35 +33,42 @@ begin
   Invalidate: cache := Empty;
 end process;
 end algorithm *)
-\* BEGIN TRANSLATION (chksum(pcal) = "a9b4dca2" /\ chksum(tla) = "77fde0a1")
-VARIABLES pc, db, cache
+\* BEGIN TRANSLATION (chksum(pcal) = "911cc716" /\ chksum(tla) = "2acf6849")
+VARIABLES pc, db, cache, user
 
-vars == << pc, db, cache >>
+vars == << pc, db, cache, user >>
 
 ProcSet == (Readers) \cup (Writers)
 
 Init == (* Global variables *)
         /\ db = 0
         /\ cache = Empty
+        (* Process reader *)
+        /\ user = [self \in Readers |-> -1]
         /\ pc = [self \in ProcSet |-> CASE self \in Readers -> "Read"
                                         [] self \in Writers -> "Write"]
 
 Read(self) == /\ pc[self] = "Read"
-              /\ TRUE
-              /\ pc' = [pc EXCEPT ![self] = "Done"]
+              /\ user' = [user EXCEPT ![self] = db]
+              /\ pc' = [pc EXCEPT ![self] = "Persist"]
               /\ UNCHANGED << db, cache >>
 
-reader(self) == Read(self)
+Persist(self) == /\ pc[self] = "Persist"
+                 /\ cache' = user[self]
+                 /\ pc' = [pc EXCEPT ![self] = "Done"]
+                 /\ UNCHANGED << db, user >>
+
+reader(self) == Read(self) \/ Persist(self)
 
 Write(self) == /\ pc[self] = "Write"
                /\ db' = self
                /\ pc' = [pc EXCEPT ![self] = "Invalidate"]
-               /\ cache' = cache
+               /\ UNCHANGED << cache, user >>
 
 Invalidate(self) == /\ pc[self] = "Invalidate"
                     /\ cache' = Empty
                     /\ pc' = [pc EXCEPT ![self] = "Done"]
-                    /\ db' = db
+                    /\ UNCHANGED << db, user >>
 
 writer(self) == Write(self) \/ Invalidate(self)
 
