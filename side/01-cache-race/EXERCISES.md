@@ -18,9 +18,6 @@ reruns.
    - **1b. The reader, without the cache check.** Pretend `getUser` always
      misses: read the db into a local variable, then write it into the
      cache. → 15 distinct states.
-   - **1c. The cache check.** Add a first step: if the cache holds a value,
-     the reader is finished (jump to the end of the process).
-     → 18 distinct states.
    - Question: which bugs would TLC *miss* if all of `getUser` were a
      single label?
 2. **What "correct" means.** In a `define` block, write `CacheOK`: once all
@@ -31,12 +28,18 @@ reruns.
    - Why the "once all done" guard? What harmless state would an unguarded
      version flag?
 3. **Read the trace.** Retell it as two HTTP requests: which `await`
-   finished when? Why is the staleness permanent? Why does the repro hit it
-   only ~1–2% of the time, while TLC finds it right away?
-4. **Predict a tempting fix.** "Invalidate first, then write the db."
+   finished when? Why does the repro hit it only ~1–2% of the time, while
+   TLC finds it right away?
+4. **The cache check.** Add a first step to the reader: if the cache holds
+   a value, the reader is finished (jump to the end of the process).
+   TLC reports the same trace as before.
+   - This is what makes the stale value permanent in the real code: every
+     later `getUser` hits the cache and returns the stale value without
+     asking the db, until the next `updateUser`.
+5. **Predict a tempting fix.** "Invalidate first, then write the db."
    Write down whether it works (and the bad interleaving, if any), then edit
    the writer and check.
-5. **Design a real fix.** It must pass with `NumReaders = 2`,
+6. **Design a real fix.** It must pass with `NumReaders = 2`,
    `NumWriters = 2`. Hint, if needed: the reader needs to know "did an
    invalidation happen since I read the db?", and the cache must check that
    atomically when the reader writes. Then I'll port it to `race.ts` and
