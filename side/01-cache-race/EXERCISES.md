@@ -5,32 +5,30 @@
 database and then invalidates the cache. Each call to `Db`/`Cache` waits a
 random network delay, then takes effect atomically.
 
-Run it:
-```
-cd ts && npm run repro
-```
-About 1–2% of runs end with the cache holding an old value **forever**: every
-later `getUser` returns stale data. The goal: find out why with TLC instead of
-by staring at the code.
+`cd ts && npm run repro`: about 1–2% of runs end with the cache holding an
+old value **forever**. Goal: find out why with TLC, not by staring at code.
 
-1. **Model it.** Read `ts/src/userService.ts` and fill in the two processes in
-   `CacheRace.tla`. The key modeling question: what are the atomic steps? In
-   JavaScript, code between two `await`s runs without interruption. Each label
-   should correspond to one `Db`/`Cache` call.
-   - `return cached` early exit: `goto Done`.
-   - The `if (user)` check can be dropped: the user always exists here.
-2. **The property.** "After everyone has finished, the cache is either empty
-   or agrees with the db." Write it as an invariant (lesson 5: `pc`), add it to
-   the `.cfg`, and run TLC.
-3. **Read the trace.** Retell TLC's trace as a story about two HTTP requests:
-   which `await` finished when? Why is the resulting staleness permanent, not
-   just a brief glitch? Why does the repro hit it only ~1–2% of the time, while
-   TLC finds it right away?
-4. **A tempting fix.** Swap the two lines of `updateUser` (invalidate the
-   cache first, then write the db). Before running TLC: do you think it works?
-   Then check.
-5. **A real fix.** Design a fix and prove it with TLC, using
-   `NumReaders = 2` and `NumWriters = 2`. Hint, if needed: the reader needs a
+The skeleton has all the plumbing (TS code inline, `AllDone`, the `.cfg`).
+What's left are the decisions that matter. You decide, I do the busywork
+(swapping lines, porting to TS, bumping constants).
+
+1. **Decide the atomic steps.** Replace `Read: skip` / `Write: skip` with
+   labeled steps. Rule: JS runs uninterrupted between two `await`s.
+   - Why is it fine to put `cached` and its `if` in one label, even though
+     they're two lines of TS?
+   - What would go wrong (what bugs would TLC *miss*) if you put all of
+     `getUser` under a single label?
+2. **Decide what "correct" means.** Fill in `CacheOK`. Note it must hold in
+   *every* state, so think about why it's guarded by `AllDone`: what
+   harmless state would an unguarded version flag?
+3. **Read the trace.** Retell TLC's trace as two HTTP requests: which
+   `await` finished when? Why is the staleness permanent? Why does the repro
+   hit it only ~1–2% of the time, while TLC finds it in seconds?
+4. **Predict a tempting fix.** "Invalidate first, then write the db." Will it
+   work? Write down your answer (and the bad interleaving, if any) *before*
+   I swap the lines and run TLC.
+5. **Design a real fix.** Describe or write a fix; it must pass with
+   `NumReaders = 2`, `NumWriters = 2`. Hint, if needed: the reader needs a
    way to know "did an invalidation happen since I read the db?", and the
-   cache must be able to check that atomically when the reader writes.
-   Optionally, port your fix back to the TypeScript and rerun the repro.
+   cache must check that atomically when the reader writes.
+   Then I'll port it to the TypeScript and rerun the repro (expect 0/1000).
