@@ -15,3 +15,12 @@
 
 ### Records
 - Records are functions whose domain is a set of strings.
+
+## Lesson 6: Liveness & fairness
+
+### Weak fairness
+- `WF_vars(Next)` means weak fairness: if a `Next` step that changes `vars` can happen,
+  it will eventually happen.
+- This isn't the same as `Termination`, which checks that there is no deadlock.
+  Not changing is OK for correctness (final state), and OK for liveness only in the
+  final state.
