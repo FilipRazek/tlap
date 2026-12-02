@@ -10,11 +10,19 @@ old value **forever**. Goal: find out why with TLC.
 You write all the TLA+/PlusCal. I handle the TypeScript, the `.cfg`, and
 reruns.
 
-1. **Model it.** Replace `Read: skip` / `Write: skip` with labeled steps, and
-   declare any local variables. Rule: JS runs uninterrupted between two
-   `await`s. The early `return` means jumping to the end of the process.
-   - Why can `cached` and its `if` share one label?
-   - Which bugs would TLC *miss* if all of `getUser` were a single label?
+1. **Model it**, one small step at a time. Rule: JS runs uninterrupted
+   between two `await`s, so each `await` gets its own label. After each
+   step, run TLC and compare the number of distinct states.
+   - **1a. The writer.** Replace `Write: skip` with two labeled steps.
+     → 6 distinct states.
+   - **1b. The reader, without the cache check.** Pretend `getUser` always
+     misses: read the db into a local variable, then write it into the
+     cache. → 15 distinct states.
+   - **1c. The cache check.** Add a first step: if the cache holds a value,
+     the reader is finished (jump to the end of the process).
+     → 18 distinct states.
+   - Question: which bugs would TLC *miss* if all of `getUser` were a
+     single label?
 2. **What "correct" means.** In a `define` block, write `CacheOK`: once all
    processes are done, the cache is empty or agrees with the db. Then
    uncomment it in the `.cfg` and run.
