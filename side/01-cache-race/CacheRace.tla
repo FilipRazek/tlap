@@ -11,10 +11,15 @@ Writers == NumReaders+1 .. NumReaders+NumWriters    \* processes running updateU
 (* --algorithm CacheRace
 variables db = 0, cache = Empty;
 
-\* TODO (ex 2): a define block with CacheOK.
+define
+  WritersDone == \A w \in Writers : pc[w] = "Done"
+  ReadersDone == \A r \in Readers : pc[r] = "Done"
+  AllDone == WritersDone /\ ReadersDone
+  CacheOK == AllDone => cache = Empty \/ cache = db
+end define
 
 process reader \in Readers
-variables user = -1;
+variables user = Empty;
 begin
   \* TODO (ex 1): getUser, one label per atomic step.
   \*   const cached = await cache.get();
@@ -33,8 +38,16 @@ begin
   Invalidate: cache := Empty;
 end process;
 end algorithm *)
-\* BEGIN TRANSLATION (chksum(pcal) = "911cc716" /\ chksum(tla) = "2acf6849")
-VARIABLES pc, db, cache, user
+\* BEGIN TRANSLATION (chksum(pcal) = "9307ab0f" /\ chksum(tla) = "a67ed188")
+VARIABLES pc, db, cache
+
+(* define statement *)
+WritersDone == \A w \in Writers : pc[w] = "Done"
+ReadersDone == \A r \in Readers : pc[r] = "Done"
+AllDone == WritersDone /\ ReadersDone
+CacheOK == AllDone => cache = Empty \/ cache = db
+
+VARIABLE user
 
 vars == << pc, db, cache, user >>
 
@@ -44,7 +57,7 @@ Init == (* Global variables *)
         /\ db = 0
         /\ cache = Empty
         (* Process reader *)
-        /\ user = [self \in Readers |-> -1]
+        /\ user = [self \in Readers |-> Empty]
         /\ pc = [self \in ProcSet |-> CASE self \in Readers -> "Read"
                                         [] self \in Writers -> "Write"]
 
