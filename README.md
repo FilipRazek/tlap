@@ -24,6 +24,9 @@ Optional editor support: VS Code extension `tlaplus.vscode-ide`.
 | 07 | A distributed protocol | message sets, failures, e.g. two-phase commit |
 | 08 | Refinement | one spec implements another, refinement mappings |
 
+Side quests (real-world bugs, in `side/`):
+- 01 cache-race: a stale-cache race in a TypeScript service, found with TLC
+
 ## Further resources
 - Lamport's [video course](https://lamport.azurewebsites.net/video/videos.html)
 - [Learn TLA+](https://learntla.com) (Hillel Wayne) — PlusCal-first, practical
